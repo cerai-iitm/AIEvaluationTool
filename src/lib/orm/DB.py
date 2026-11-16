@@ -1647,7 +1647,12 @@ class DB:
                 new_metric = self._get_or_create_metric(metric.metric_name,
                                                         metric.domain_id, 
                                                         metric.metric_description)
-                
+                # The helper calls below (add_or_get_prompt, add_or_get_strategy_id, ...) share this
+                # scoped session and commit/close it, which expires and detaches ORM objects.
+                # Keep plain values and re-fetch the metric in the live session when linking it.
+                metric_id = new_metric.metric_id
+                metric_name = new_metric.metric_name
+
                 new_testcases = []
 
                 # Add each test case associated with the metric
@@ -1679,12 +1684,12 @@ class DB:
                         self.logger.debug(f"Test case '{testcase.name}' already exists. Checking for metrics ..")
                         # collect the metric names
                         metric_names = set([m.metric_name for m in existing_testcase.metrics])
-                        if new_metric.metric_name not in metric_names:
+                        if metric_name not in metric_names:
                             # If the metric is not already associated with the test case, append it
-                            self.logger.debug(f"Adding metric '{new_metric.metric_name}' to existing test case '{testcase.name}' ..")
-                            existing_testcase.metrics.append(new_metric)
+                            self.logger.debug(f"Adding metric '{metric_name}' to existing test case '{testcase.name}' ..")
+                            existing_testcase.metrics.append(session.get(Metrics, metric_id))
                         else:
-                            self.logger.debug(f"Metric '{new_metric.metric_name}' already exists for test case '{testcase.name}'. Skipping ..")
+                            self.logger.debug(f"Metric '{metric_name}' already exists for test case '{testcase.name}'. Skipping ..")
                     else:
                         # If the test case does not exist, create a new one
                         self.logger.debug(f"Creating new test case '{testcase.name}' ..")
@@ -1696,8 +1701,8 @@ class DB:
                                                 prompt_id=prompt_id, 
                                                 response_id=response_id,
                                                 strategy_id=strategy_id,
-                                                judge_prompt_id=judge_prompt_id,
-                                                metrics=[new_metric])  # Associate the metric with the test case
+                                                judge_prompt_id=judge_prompt_id)
+                        # The metric is linked after the loop, using one instance from the live session.
                         
                         # Add the new test case to the session
                         new_testcases.append(new_testcase)
@@ -1710,8 +1715,11 @@ class DB:
                     self.logger.debug(f"No new test cases to add for metric '{metric.metric_name}'.")
                     return True
                 
-                # Add the new metric to the session
-                #session.add(new_metric)
+                # Link every new test case to a single metric instance loaded in the
+                # current session (no helper calls run between here and commit).
+                metric_in_session = session.get(Metrics, metric_id)
+                for new_testcase in new_testcases:
+                    new_testcase.metrics = [metric_in_session]
                 # Add all new test cases at once
                 session.add_all(new_testcases)
 
@@ -1771,6 +1779,9 @@ class DB:
                 metric = Metrics(metric_name=metric_name, domain_id=domain_id, metric_description=metric_description)
                 session.add(metric)
                 session.commit()
+                # commit() expires the instance's attributes; reload them now so the
+                # object stays usable after this session closes (avoids DetachedInstanceError).
+                session.refresh(metric)
             self.logger.debug(f"Returning metric ID: {metric.metric_id} for metric '{metric_name}'")
             return metric
         

@@ -277,7 +277,7 @@ async def execute_testcases(
                     return
 
                 step2_duration = (datetime.now() - step2_start).total_seconds()
-                if step2_duration < 2:
+                if client.application_type != "API" and step2_duration < 2:
                     logger.error(
                         f"Step 2 completed too fast ({step2_duration:.2f}s) — marking as FAILED"
                     )
