@@ -5,7 +5,18 @@ from starlette.responses import JSONResponse
 from jose import jwt, JWTError
 import os
 
-SECRET_KEY = os.getenv("AUTH_SECRET_KEY", "@cerai")
+
+def _require_secret(var_name: str) -> str:
+    value = os.getenv(var_name)
+    if not value:
+        raise RuntimeError(
+            f"{var_name} is not set. Generate a strong value with "
+            f"`openssl rand -hex 32` and set it in your .env file."
+        )
+    return value
+
+
+SECRET_KEY = _require_secret("AUTH_SECRET_KEY")
 ALGORITHM = "HS256"
 
 class AuthMiddleware(BaseHTTPMiddleware):

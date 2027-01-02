@@ -33,7 +33,6 @@ def _get_username_from_token(authorization: Optional[str] = Header(None)) -> Opt
 
     candidate_keys = [
         settings.SECRET_KEY,
-        "@cerai",
     ]
 
     for key in dict.fromkeys(candidate_keys):

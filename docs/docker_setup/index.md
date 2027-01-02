@@ -8,6 +8,8 @@ On a fresh clone, with Docker and Docker Compose installed:
 
 ```bash
 cp .env.example .env            # then edit the values you need
+# Set the two required signing keys (the services will not start without them):
+printf 'AUTH_SECRET_KEY=%s\nAUTH_REFRESH_SECRET_KEY=%s\n' "$(openssl rand -hex 32)" "$(openssl rand -hex 32)" >> .env
 docker compose up -d
 ```
 
