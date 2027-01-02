@@ -305,10 +305,15 @@ class OllamaConnect:
                     response = ollama_client.chat(**inputs)
                     try:
                         final = json.loads(response.message.content)
-                    except:
+                    except (json.JSONDecodeError, TypeError) as e:
+                        raw = getattr(getattr(response, "message", None), "content", "")
+                        logger.error(
+                            f"Could not parse JSON from model '{model}': {e}. "
+                            f"Raw response (truncated): {str(raw)[:500]!r}"
+                        )
                         final = {}
                 except Exception as e:
-                    logger.error(f"Did not receive any response from the model : {model}.")
+                    logger.error(f"Did not receive a usable response from the model '{model}': {e}")
                     final = {}
                 if(OllamaConnect.has_correct_format(final, fields)):
                     resp_in_format.append(final)
