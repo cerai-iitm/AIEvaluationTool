@@ -22,7 +22,11 @@ This page takes you from a fresh clone to a running application in Docker, and l
    cp .env.example .env
    ```
 
-2. **Fill in the values you need** (see [Environment File (`.env`)](#environment-file-env)). The model endpoints and API keys depend on which metrics you run.
+2. **Fill in the values you need** (see [Environment File (`.env`)](#environment-file-env)). The model endpoints and API keys depend on which metrics you run. You must also set the two required signing keys, or the services will not start:
+
+   ```bash
+   printf 'AUTH_SECRET_KEY=%s\nAUTH_REFRESH_SECRET_KEY=%s\n' "$(openssl rand -hex 32)" "$(openssl rand -hex 32)" >> .env
+   ```
 
 3. **Start the application:**
 
@@ -73,6 +77,9 @@ Docker Compose reads `.env` in the repository root. It is not committed to git, 
 Example values; set them for your own servers and keys. `.env.example` leaves the model URLs empty.
 
 ```env
+# Required signing keys. Generate each with: openssl rand -hex 32
+AUTH_SECRET_KEY="<generated with openssl rand -hex 32>"
+AUTH_REFRESH_SECRET_KEY="<generated with openssl rand -hex 32>"
 OLLAMA_URL="http://host.docker.internal:11434/"
 GPU_URL="http://host.docker.internal:16000/"
 LLM_AS_JUDGE_MODEL="qwen3:32b"
@@ -86,6 +93,8 @@ TIME_ZONE="Asia/Kolkata"
 
 | Variable | Meaning |
 |---|---|
+| `AUTH_SECRET_KEY` | JWT access-token signing key. Required: the services refuse to start if it is unset. Generate with `openssl rand -hex 32`. |
+| `AUTH_REFRESH_SECRET_KEY` | JWT refresh-token signing key. Required, generated the same way. |
 | `OLLAMA_URL` | Ollama server used as the judge model. `host.docker.internal` means "the machine running Docker". |
 | `GPU_URL` | Sarvam AI service endpoint |
 | `LLM_AS_JUDGE_MODEL` | model name used for judging |

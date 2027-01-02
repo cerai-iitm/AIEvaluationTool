@@ -4,9 +4,20 @@ from sqlalchemy.orm import Session
 from jose import jwt, JWTError
 import os
 
+
+def _require_secret(var_name: str) -> str:
+    value = os.getenv(var_name)
+    if not value:
+        raise RuntimeError(
+            f"{var_name} is not set. Generate a strong value with "
+            f"`openssl rand -hex 32` and set it in your .env file."
+        )
+    return value
+
+
 # Use same secrets as TDMS
-SECRET_KEY = os.getenv("AUTH_SECRET_KEY", "@cerai")
-REFRESH_SECRET_KEY = os.getenv("AUTH_REFRESH_SECRET_KEY", "@cerai_refresh")
+SECRET_KEY = _require_secret("AUTH_SECRET_KEY")
+REFRESH_SECRET_KEY = _require_secret("AUTH_REFRESH_SECRET_KEY")
 ALGORITHM = "HS256"
 
 security = HTTPBearer()

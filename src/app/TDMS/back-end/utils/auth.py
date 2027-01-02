@@ -24,7 +24,6 @@ def _load_active_user(db: Session, user_name: str) -> Optional[Users]:
 def _decode_access_token(token: str) -> dict:
     candidate_keys = [
         settings.SECRET_KEY,
-        "@cerai",
     ]
     last_error = None
 
